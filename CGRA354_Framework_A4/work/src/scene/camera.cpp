@@ -34,10 +34,22 @@ Ray Camera::generateRay(const vec2 &pixel) {
 	// it into worldspace.
 	//-------------------------------------------------------------
 	
-	Ray ray;
 
 	// YOUR CODE GOES HERE
 	// ...
+
+
+	vec2 ndc = glm::vec2(2.0f, 2.0f) * (pixel / m_image_size) - glm::vec2(1.0f);
+
+	float aspect_ratio = float(m_image_size.x) / float(m_image_size.y);
+
+	float py = tan(m_fovy / 2.0f);
+	float px = py * aspect_ratio;
+
+	glm::vec3 d = glm::vec3(ndc * glm::vec2(px, py), -1.0f);
+
+	d = glm::mat3(m_rotation)*d;
+	d = glm::normalize(d);
 	
-	return ray;
+	return Ray(m_position,d);
 }

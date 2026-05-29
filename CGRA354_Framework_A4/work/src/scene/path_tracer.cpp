@@ -51,7 +51,44 @@ vec3 CorePathTracer::sampleRay(const Ray &ray, int) {
 	// ...
 
 	// no intersection - return background color
-	return { 0.3f, 0.3f, 0.4f };
+
+	RayIntersection intersect = m_scene->intersect(ray);
+	if(!intersect.m_valid) return { 0.3f, 0.3f, 0.4f };
+
+	glm::vec3 total_ambient = glm::vec3(0.0f);
+	glm::vec3 total_diffuse = glm::vec3(0.0f);
+	glm::vec3 total_specular = glm::vec3(0.0f);
+
+	Material* obj_material = intersect.m_material;
+
+	for (std::shared_ptr<Light> light : m_scene->lights()) {
+
+		glm::vec3 approx_ambient = obj_material->diffuse() * 0.2f;
+
+		glm::vec3 normal = intersect.m_normal;
+		glm::vec position = intersect.m_position;
+		glm::vec3 light_dir = glm::normalize(-light->incidentDirection(position));
+
+		if (light->occluded(m_scene, position + normal * 0.001f)) {
+			total_ambient += approx_ambient;
+			continue;
+		}
+
+		float diff = std::max(glm::dot(normal, light_dir), 0.0f);
+		total_diffuse += diff * obj_material->diffuse();
+
+		glm::vec3 reflection_dir = glm::reflect(-light_dir, normal);
+		glm::vec3 view_dir = glm::normalize(-ray.direction);
+
+		float spec = std::pow(std::max(glm::dot(view_dir, reflection_dir), 0.0f), obj_material->shininess());
+		total_specular += spec * obj_material->specular();
+
+		total_ambient += approx_ambient;
+	}
+
+	return total_ambient + total_diffuse + total_specular;
+
+	
 }
 
 

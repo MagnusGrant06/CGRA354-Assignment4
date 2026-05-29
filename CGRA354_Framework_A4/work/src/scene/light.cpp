@@ -20,8 +20,9 @@ bool DirectionalLight::occluded(Scene *scene, const vec3 &point) const {
 
 	// YOUR CODE GOES HERE
 	// ...
-
-	return false;
+	Ray occlusion_ray(point, -m_direction);
+	RayIntersection intersect = scene->intersect(occlusion_ray);
+	return intersect.m_valid;
 }
 
 

@@ -79,6 +79,38 @@ RayIntersection Sphere::intersect(const Ray &ray) {
 
 	// YOUR CODE GOES HERE
 	// ...
+	glm::vec3 D = ray.direction;
+	glm::vec3 C = m_center;
+	glm::vec3 O = ray.origin;
+	float R = m_radius; 
+
+	float a = glm::dot(D, D);
+	float b = glm::dot(2.0f * (O - C), D);
+	float c = glm::dot((O - C), (O - C)) - R * R;
+
+	float discriminant = (b * b) - (4 * a * c);
+	if (discriminant < 0) {
+		intersect.m_valid = false; //false if discriminant is negative, no intersects
+		return intersect;
+	}
+
+	float t0 = (-b - glm::sqrt(discriminant)) / (2.0f * a);
+	float t1 = (-b + glm::sqrt(discriminant)) / (2.0f * a);
+
+	if (t1 < 0 && t0 < 0) {
+		intersect.m_valid = false; //false if discriminant is negative, no intersects
+		return intersect;
+	}
+
+	float valid_t = t0 >= 0 ? t0 : t1;
+
+	glm::vec3 intersection = O + valid_t * D;
+
+	intersect.m_valid = true;
+	intersect.m_distance = valid_t;
+	intersect.m_position = intersection;
+	intersect.m_normal = glm::normalize(intersection - C);
+	intersect.m_shape = this;
 
 	return intersect;
 }

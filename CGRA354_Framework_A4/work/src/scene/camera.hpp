@@ -23,7 +23,7 @@ private:
 	float m_fovy = 1.f;
 
 	// what is the size of the image we have to generate rays for
-	glm::vec2 m_image_size{ 1 };
+	glm::vec2 m_image_size{ 1.0f };
 
 public:
 	Camera() { setPositionOrientation(m_position, m_yaw, m_pitch); }
