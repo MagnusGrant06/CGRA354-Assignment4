@@ -61,9 +61,10 @@ vec3 CorePathTracer::sampleRay(const Ray &ray, int) {
 
 	Material* obj_material = intersect.m_material;
 
+
 	for (std::shared_ptr<Light> light : m_scene->lights()) {
 
-		glm::vec3 approx_ambient = obj_material->diffuse() * 0.2f;
+		glm::vec3 approx_ambient = obj_material->diffuse() * light->ambience();
 
 		glm::vec3 normal = intersect.m_normal;
 		glm::vec position = intersect.m_position;

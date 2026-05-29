@@ -23,6 +23,7 @@ bool DirectionalLight::occluded(Scene *scene, const vec3 &point) const {
 	Ray occlusion_ray(point, -m_direction);
 	RayIntersection intersect = scene->intersect(occlusion_ray);
 	return intersect.m_valid;
+	return intersect.m_valid;
 }
 
 
@@ -48,8 +49,9 @@ bool PointLight::occluded(Scene *scene, const vec3 &point) const {
 
 	// YOUR CODE GOES HERE
 	// ...
-
-	return false;
+	Ray occlusion_ray(point, -incidentDirection(point));
+	RayIntersection intersect = scene->intersect(occlusion_ray);
+	return intersect.m_distance < glm::length(point - m_position);
 }
 
 
@@ -62,7 +64,7 @@ vec3 PointLight::incidentDirection(const vec3 &point) const {
 	// YOUR CODE GOES HERE
 	// ...
 
-	return vec3(0);
+	return glm::normalize(point - m_position);
 }
 
 
@@ -79,5 +81,6 @@ vec3 PointLight::irradiance(const vec3 &point) const {
 	// YOUR CODE GOES HERE
 	// ...
 
-	return vec3(0);
+	float distance = glm::length(incidentDirection(point));
+	return m_flux / 4.0f * 3.14f * distance*distance;
 }
