@@ -2,7 +2,7 @@
 // std
 #include <algorithm>
 #include <utility>
-
+#include <iostream>
 // glm
 #include <glm/glm.hpp>
 #include <glm/gtc/constants.hpp>
@@ -98,7 +98,7 @@ RayIntersection Sphere::intersect(const Ray &ray) {
 	float t1 = (-b + glm::sqrt(discriminant)) / (2.0f * a);
 
 	if (t1 < 0 && t0 < 0) {
-		intersect.m_valid = false; //false if discriminant is negative, no intersects
+		intersect.m_valid = false; //false if both points are behind ray
 		return intersect;
 	}
 
@@ -113,5 +113,73 @@ RayIntersection Sphere::intersect(const Ray &ray) {
 	intersect.m_shape = this;
 
 	return intersect;
+}
+
+RayIntersection Plane::intersect(const Ray& ray) {
+	RayIntersection intersect;
+
+	glm::vec3 Q = m_center;
+	glm::vec3 O = ray.origin;
+	glm::vec3 D = ray.direction;
+	glm::vec3 N = normal;
+
+	float plane_dot = glm::dot((Q - O), N);
+	float denominator = glm::dot(D, N); 
+	if (glm::abs(denominator) < 0.001f) {
+		intersect.m_valid = false;
+		return intersect;
+	}
+	float t = (plane_dot) / denominator;
+	glm::vec3 intersection = O + D * t;
+
+	intersect.m_distance = t;
+	intersect.m_valid = true;
+	intersect.m_position = intersection;
+	intersect.m_shape = this;
+	intersect.m_normal = N;
+
+	return intersect;
+	
+}
+
+RayIntersection Disk::intersect(const Ray& ray) {
+	RayIntersection intersect;
+
+	glm::vec3 P = Plane::intersect(ray).m_position;
+	glm::vec3 Q = m_center;
+	float r = m_radius;
+
+	if (glm::length(P - Q) > r) {
+		intersect.m_valid = false;
+		return intersect;
+	}
+
+	intersect.m_valid = true;
+	intersect.m_position = P;
+	intersect.m_distance = Plane::intersect(ray).m_distance;
+	intersect.m_normal = normal;
+	intersect.m_shape = this;
+
+	return intersect;
+
+}
+
+RayIntersection Triangle::intersect(const Ray& ray) {
+	RayIntersection intersect = Plane::intersect(ray);
+
+
+	if (!intersect.m_valid) return intersect;
+	auto F1 = glm::cross((vertex3 - vertex2), (intersect.m_position - vertex2));
+	auto F2 = glm::cross((vertex2 - vertex1), (intersect.m_position - vertex1));
+	auto F3 = glm::cross((vertex1 - vertex3), (intersect.m_position - vertex3));
+
+	if (glm::dot(intersect.m_normal, F1) > 0 && glm::dot(intersect.m_normal, F2) > 0 && glm::dot(intersect.m_normal, F3) > 0){
+		intersect.m_valid = true;
+		return intersect;
+	}
+
+	intersect.m_valid = false;
+	return intersect;
+
 }
 

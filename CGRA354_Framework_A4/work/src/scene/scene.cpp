@@ -122,6 +122,8 @@ Scene Scene::shapeScene() {
 
 	objects.push_back(make_shared<SceneObject>(make_shared<AABB>(vec3(-3, 0, -5), vec3(0.5)), white));
 	objects.push_back(make_shared<SceneObject>(make_shared<Sphere>(vec3(-1, 0, -5), 0.5), white));
+	objects.push_back(make_shared<SceneObject>(make_shared<Disk>(vec3(1, 0, -5), vec3(1,0,0), 1.0f), white));
+	objects.push_back(make_shared<SceneObject>(make_shared<Triangle>(vec3(2, 0.5, -5), vec3(2, -0.5, -6), vec3(2, -0.5 , -4)), white));
 
 	// YOUR CODE GOES HERE
 	// ...
