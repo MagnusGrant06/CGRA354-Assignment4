@@ -35,7 +35,7 @@ Scene Scene::simpleScene() {
 	vector<shared_ptr<Light>> lights;
 
 	// declare materials
-	shared_ptr<Material> shiny_red = make_shared<Material>(vec3(1, 0, 0), 10, 0.5f, 0);
+	const shared_ptr<Material> shiny_red = make_shared<Material>(vec3(1, 0, 0), 10, 0.5f, 0, "C:/Users/magnu/projects/CGRA354-Assignment4/CGRA354_Framework_A4/work/res/textures/checkerboard.jpg");
 	shared_ptr<Material> green = make_shared<Material>(vec3(0, 0.8f, 0), 1.05f, 0.1f, 0);
 
 	// create a box on a sphere

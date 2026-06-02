@@ -17,6 +17,7 @@ private:
 	glm::vec3 m_diffuse;
 	glm::vec3 m_specular;
 	float m_shininess;
+	Texture m_texture;
 
 public:
 	
@@ -30,6 +31,9 @@ public:
 	// - non-metals have a white specular
 	Material(const glm::vec3 &diffuse_chroma, float shininess, float specular_ratio, float metalicity_ratio);
 
+	// An alternative constructor to take in a texture object
+	Material(const glm::vec3& diffuse_chroma, float shininess, float specular_ratio, float metalicity_ratio, std::string img_filepath);
+
 	// return the (lambertian) diffuse color of this material
 	virtual glm::vec3 diffuse() const { return m_diffuse; }
 	
@@ -38,4 +42,7 @@ public:
 	
 	// return the shininess of this material
 	virtual float shininess() const { return m_shininess; }
+
+	//return the texture object
+	virtual const Texture& texture() const { return m_texture; }
 };

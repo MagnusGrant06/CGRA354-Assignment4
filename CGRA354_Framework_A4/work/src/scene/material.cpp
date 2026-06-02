@@ -15,3 +15,10 @@ Material::Material(const glm::vec3 &diffuse_chroma, float shininess, float specu
 	m_specular = specular_ratio * (metalicity_ratio * specular_chroma + glm::vec3(1.f - metalicity_ratio));
 	m_diffuse = (1 - specular_ratio) * diffuse_chroma;
 }
+
+
+Material::Material(const glm::vec3& diffuse_chroma, float shininess, float specular_ratio, float metalicity_ratio, std::string img_filepath)
+	: Material(diffuse_chroma, shininess, specular_ratio, metalicity_ratio){
+	m_texture = Texture(img_filepath);
+	std::cout << "after assignment: " << m_texture.m_size.x << " " << m_texture.m_size.y << std::endl;
+}

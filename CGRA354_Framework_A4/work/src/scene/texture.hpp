@@ -15,10 +15,11 @@
 
 class Texture {
 private:
-	glm::ivec2 m_size{0,0};
+	
 	std::vector<float> m_data;
 
 public:
+	glm::ivec2 m_size{ 0,0 };
 	Texture() {}
 
 	// create a texture from a file
@@ -38,6 +39,7 @@ public:
 		for (int i = 0; i < w * h * 3; i++)
 			m_data[i] = img[i] / 255.f;
 		m_size = glm::ivec2(w, h);
+		std::cout << "SIZE IN LOADING " << m_size.x << m_size.y << std::endl;
 		stbi_image_free(img);
 	}
 

@@ -62,6 +62,7 @@ vec3 CorePathTracer::sampleRay(const Ray &ray, int) {
 	Material* obj_material = intersect.m_material;
 
 
+	//loop through lights and iteratively add their color effect onto each object using phong shader
 	for (std::shared_ptr<Light> light : m_scene->lights()) {
 
 		glm::vec3 approx_ambient = obj_material->diffuse() * light->ambience();
@@ -70,11 +71,13 @@ vec3 CorePathTracer::sampleRay(const Ray &ray, int) {
 		glm::vec position = intersect.m_position;
 		glm::vec3 light_dir = glm::normalize(-light->incidentDirection(position));
 
+		//create shadows by ignoring diffuse and specular if occluded
 		if (light->occluded(m_scene, position + normal * 0.001f)) {
 			total_ambient += approx_ambient;
 			continue;
 		}
 
+		//phong shader to calculate color
 		float diff = std::max(glm::dot(normal, light_dir), 0.0f);
 		total_diffuse += diff * obj_material->diffuse();
 
@@ -111,6 +114,8 @@ vec3 CompletionPathTracer::sampleRay(const Ray &ray, int depth) {
 	// no intersection - return background color
 	RayIntersection intersect = m_scene->intersect(ray);
 	glm::vec3 color(0.3f, 0.3f, 0.4f);
+
+	//early exits based on non-intersections and max depth of recursion
 	if (!intersect.m_valid) return { color };
 	if (depth <= 0) return color;
 
@@ -120,7 +125,7 @@ vec3 CompletionPathTracer::sampleRay(const Ray &ray, int depth) {
 
 	Material* obj_material = intersect.m_material;
 
-
+	//iteratively add lights effects on object, same as core using phong shading
 	for (std::shared_ptr<Light> light : m_scene->lights()) {
 
 		glm::vec3 approx_ambient = obj_material->diffuse() * light->ambience();
@@ -146,11 +151,13 @@ vec3 CompletionPathTracer::sampleRay(const Ray &ray, int depth) {
 		total_ambient += approx_ambient;
 	}
 
+	//ray tracing part to add on to specular effect to give color of reflections onto shiny objects
 	glm::vec3 view_dir = glm::normalize(-ray.direction);
 	glm::vec3 reflection_dir = glm::reflect(-view_dir, intersect.m_normal);
 
+	//recursive call to keep bouncing rays to get realistic reflections
 	glm::vec3 spec = sampleRay(Ray(intersect.m_position + 0.001f * intersect.m_normal, reflection_dir), depth - 1);
-	total_specular += spec * 1.f/obj_material->shininess()*0.7f;
+	total_specular += spec * (1.f- 1.f/(obj_material->shininess()));
 
 
 	color = total_ambient + total_diffuse + total_specular;
@@ -158,6 +165,18 @@ vec3 CompletionPathTracer::sampleRay(const Ray &ray, int depth) {
 
 }
 
+//helper method to calculate a texture material color by converting world coordinates to uv coordinates
+glm::vec3 get_texture_color(glm::vec3 normal, const Texture& tex) {
+	//convert to spherical coordinates
+	float theta = glm::acos(-normal.y);
+	float phi = glm::atan(-normal.z, normal.x);
+
+	//convert to uv coordinates to get texture color
+	float u = phi / (2 * glm::pi<float>()) + 0.5;
+	float v = theta / glm::pi<float>();
+
+	return tex.sample(u, v);
+}
 
 vec3 ChallengePathTracer::sampleRay(const Ray &ray, int depth) {
 	//-------------------------------------------------------------
@@ -182,5 +201,59 @@ vec3 ChallengePathTracer::sampleRay(const Ray &ray, int depth) {
 	// ...
 
 	// no intersection - return background color
-	return { 0.3f, 0.3f, 0.4f };
+	RayIntersection intersect = m_scene->intersect(ray);
+	glm::vec3 color(0.3f, 0.3f, 0.4f);
+	if (!intersect.m_valid) return { color };
+	if (depth <= 0) return color;
+
+	glm::vec3 total_ambient = glm::vec3(0.0f);
+	glm::vec3 total_diffuse = glm::vec3(0.0f);
+	glm::vec3 total_specular = glm::vec3(0.0f);
+
+	Material* obj_material = intersect.m_material;
+
+	for (std::shared_ptr<Light> light : m_scene->lights()) {
+
+		glm::vec3 approx_ambient = obj_material->diffuse() * light->ambience();
+
+		glm::vec3 normal = intersect.m_normal;
+		glm::vec position = intersect.m_position;
+		glm::vec3 light_dir = glm::normalize(-light->incidentDirection(position));
+
+		if (light->occluded(m_scene, position + normal * 0.001f)) {
+			total_ambient += approx_ambient;
+			continue;
+		}
+
+		//if textured get texture color else get the normal diffuse color
+		glm::vec3 texture_col;
+		if (obj_material->texture().m_size.x <= 0 && obj_material->texture().m_size.y <=0) {
+			texture_col = obj_material->diffuse();
+		}
+		else {
+			texture_col = get_texture_color(normal, obj_material->texture());
+
+		}
+
+		float diff = std::max(glm::dot(normal, light_dir), 0.0f);
+		total_diffuse += diff * texture_col;
+
+		glm::vec3 reflection_dir = glm::reflect(-light_dir, normal);
+		glm::vec3 view_dir = glm::normalize(-ray.direction);
+
+		float base_spec = std::pow(std::max(glm::dot(view_dir, reflection_dir), 0.0f), obj_material->shininess());
+		total_specular += base_spec * obj_material->specular();
+
+		total_ambient += approx_ambient;
+	}
+
+	glm::vec3 view_dir = glm::normalize(-ray.direction);
+	glm::vec3 reflection_dir = glm::reflect(-view_dir, intersect.m_normal);
+
+	glm::vec3 spec = sampleRay(Ray(intersect.m_position + 0.001f * intersect.m_normal, reflection_dir), depth - 1);
+	total_specular += spec * (1.f - 1.f / (obj_material->shininess()));
+
+
+	color = total_ambient + total_diffuse + total_specular;
+	return color;
 }
