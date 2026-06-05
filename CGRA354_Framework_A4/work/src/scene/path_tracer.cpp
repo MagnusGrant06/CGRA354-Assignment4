@@ -1,7 +1,8 @@
 
 // glm
-#include <glm/gtc/constants.hpp>
+#define GLM_ENABLE_EXPERIMENTAL
 #include <glm/gtc/random.hpp>
+#include <glm/gtx/quaternion.hpp>
 
 // std
 #include <random>
@@ -207,8 +208,11 @@ vec3 ChallengePathTracer::sampleRay(const Ray &ray, int depth) {
 	if (depth <= 0) return color;
 
 	glm::vec3 total_ambient = glm::vec3(0.0f);
-	glm::vec3 total_diffuse = glm::vec3(0.0f);
-	glm::vec3 total_specular = glm::vec3(0.0f);
+	glm::vec3 phong_diffuse = glm::vec3(0.0f);
+	glm::vec3 phong_specular = glm::vec3(0.0f);
+
+	glm::vec3 stochastic_diffuse(0.0f);
+	glm::vec3 stochastic_specular(0.0f);
 
 	Material* obj_material = intersect.m_material;
 
@@ -236,22 +240,69 @@ vec3 ChallengePathTracer::sampleRay(const Ray &ray, int depth) {
 		}
 
 		float diff = std::max(glm::dot(normal, light_dir), 0.0f);
-		total_diffuse += diff * texture_col;
+		phong_diffuse += diff * texture_col;
 
 		glm::vec3 reflection_dir = glm::reflect(-light_dir, normal);
 		glm::vec3 view_dir = glm::normalize(-ray.direction);
 
 		float base_spec = std::pow(std::max(glm::dot(view_dir, reflection_dir), 0.0f), obj_material->shininess());
-		total_specular += base_spec * obj_material->specular();
+		phong_specular += base_spec * obj_material->specular();
 
 		total_ambient += approx_ambient;
 	}
 
 	glm::vec3 view_dir = glm::normalize(-ray.direction);
+
+	//calculate stochastic diffuse part
+	float diffuse_yaw = diffuse_yaw_distr(rand);
+	float diffuse_pitch = diffuse_pitch_distr(rand);
+
+	float reflect_x = sin(radians(diffuse_yaw)) * cos(radians(diffuse_pitch));
+	float reflect_z = cos(radians(diffuse_yaw)) * cos(radians(diffuse_pitch));
+	float reflect_y = sin(radians(diffuse_yaw));
+
+	glm::vec3 diffuse_reflect_dir(reflect_x, reflect_y, reflect_z);
+
+	//if ray is going back towards object flip it
+	if (glm::dot(diffuse_reflect_dir, intersect.m_normal) < 0.0f) {
+		diffuse_reflect_dir = -diffuse_reflect_dir;
+	}
+	//apply cosine to final color calculation to model lighting angle
+	float cosine = glm::dot(diffuse_reflect_dir, intersect.m_normal);
+	stochastic_diffuse += sampleRay(Ray(intersect.m_position + 0.001f * intersect.m_normal, diffuse_reflect_dir), depth - 1) * cosine;
+
+
+
+
 	glm::vec3 reflection_dir = glm::reflect(-view_dir, intersect.m_normal);
 
-	glm::vec3 spec = sampleRay(Ray(intersect.m_position + 0.001f * intersect.m_normal, reflection_dir), depth - 1);
-	total_specular += spec * (1.f - 1.f / (obj_material->shininess()));
+	//calculate pitch for specular component around the normal
+	std::uniform_real_distribution<float> spec_pitch_distr(0,
+		glm::asin(glm::pow(o_and_one(rand), obj_material->shininess())) / 2);
+
+	float spec_yaw = diffuse_yaw_distr(rand);
+	float spec_pitch = spec_pitch_distr(rand);
+
+	float spec_x = sin(radians(spec_yaw)) * cos(radians(spec_pitch));
+	float spec_z = cos(radians(spec_yaw)) * cos(radians(spec_pitch));
+	float spec_y = sin(radians(spec_yaw));
+
+	glm::vec3 specular_reflect_dir(spec_x, spec_y, spec_z);
+
+	if (glm::dot(specular_reflect_dir, intersect.m_normal) < 0.0f) {
+		specular_reflect_dir = -specular_reflect_dir;
+	}
+
+	//rotate the secondary ray around the direction of the normal perfect reflection angle
+	glm::quat rotate = glm::rotation(intersect.m_normal, reflection_dir);
+
+	specular_reflect_dir = glm::normalize(rotate * specular_reflect_dir);
+
+	stochastic_specular += sampleRay(Ray(intersect.m_position + 0.001f * intersect.m_normal, specular_reflect_dir), depth - 1) * (1.f - 1.f / (obj_material->shininess()));
+	
+	//weighted sum of terms (weighting of phong parts are done in lighting calculation and are defined in the material)
+	glm::vec3 total_diffuse = 0.5f * stochastic_diffuse  + phong_diffuse;
+	glm::vec3 total_specular = 0.2f * stochastic_specular + phong_specular;
 
 
 	color = total_ambient + total_diffuse + total_specular;

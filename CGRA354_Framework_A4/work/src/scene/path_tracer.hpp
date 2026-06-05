@@ -3,6 +3,8 @@
 
 // glm
 #include <glm/glm.hpp>
+#include <glm/gtc/constants.hpp>
+#include <random>
 
 // project
 #include "ray.hpp"
@@ -54,7 +56,20 @@ public:
 //  - Indirect diffuse lighting instead of ambient lighting
 //  - Glossy reflections instead of perfect specular
 class ChallengePathTracer : public PathTracer {
+private:
+	std::random_device rd;
+	std::mt19937 rand;
+
+	std::uniform_real_distribution<float> diffuse_yaw_distr;
+	std::uniform_real_distribution<float> diffuse_pitch_distr;
+	std::uniform_real_distribution<float> o_and_one;
 public:
-	ChallengePathTracer(Scene *s) : PathTracer(s) { }
+	ChallengePathTracer(Scene *s) : PathTracer(s) {
+		rand = std::mt19937(rd()); 
+		diffuse_yaw_distr = std::uniform_real_distribution<float>(0.0, glm::two_pi<float>());
+		diffuse_pitch_distr = std::uniform_real_distribution<float>(0.0, glm::half_pi<float>());
+		o_and_one = std::uniform_real_distribution<float>(0.0f, 1.0f);
+
+	}
 	virtual glm::vec3 sampleRay(const Ray &ray, int depth = 0) override;
 };
